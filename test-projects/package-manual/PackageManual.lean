@@ -11,6 +11,8 @@ import PackageManual.DocFeatures
 
 -- This gets access to most of the manual genre
 open Verso.Genre Manual
+open Verso.Doc Elab
+open Verso Output Html
 
 -- This gets access to Lean code that's in code blocks, elaborated in the same process and
 -- environment as Verso
@@ -32,6 +34,49 @@ set_option verso.exampleModule "Zippers"
 
 open Verso.Code.External
 
+namespace PackageManual
+
+private def reactDemoJs (id : InternalId) : String := r#"
+(function () {
+  const target = document.getElementById('verso-element-ELT_ID');
+  if (!target || !window.React || !window.ReactDOM) {
+    return;
+  }
+
+  const e = React.createElement;
+
+  function Demo() {
+    const [count, setCount] = React.useState(0);
+    return e('div', {},
+      e('b', null, 'React island'),
+      e('p', null, 'This counter is rendered by React inside a Verso Manual page.'),
+      e('button', {
+        type: 'button',
+        onClick: function () { setCount(count + 1); }
+      }, 'Clicked ' + count + (count === 1 ? ' time' : ' times'))
+    );
+  }
+
+  ReactDOM.createRoot(target).render(e(Demo));
+}());
+"#.replace "ELT_ID" (toString id)
+
+block_extension Block.reactDemo where
+  toHtml :=
+    some <| fun _goI _goB id _data _contents => do
+      pure {{
+        <div id={{s!"verso-element-{id}"}}></div>
+        <script>{{Html.text false (reactDemoJs id)}}</script>
+      }}
+  traverse _ _ _ := pure none
+  toTeX := none
+
+@[directive]
+def reactDemo : DirectiveExpanderOf Unit
+  | (), _ => ``(Verso.Doc.Block.other Block.reactDemo #[])
+
+end PackageManual
+
 #doc (Manual) "Zippers: A Documentation Example" =>
 %%%
 authors := ["David Thrane Christiansen"]
@@ -41,6 +86,9 @@ shortTitle := "Zippers"
 {index}[example]
 Here's an example project showing how to document a Lean package with Verso.
 It's a good idea to read the document's source together with the rendered output, because it demonstrates how to use various features.
+
+:::reactDemo
+:::
 
 This document's setup has the following properties:
  * It decouples the version of Lean used for Verso from that used by the library. This is important because it allows a library to stay on an older version of Lean while still adopting improvements to Verso that require new compiler versions.

@@ -8,7 +8,7 @@ import Std.Data.HashMap
 import VersoManual
 import PackageManual
 
-open Verso Doc
+open Verso Doc Output Html
 open Verso.Genre Manual
 
 open Std (HashMap)
@@ -20,5 +20,9 @@ def config : Config where
   emitHtmlSingle := .no
   emitHtmlMulti := .immediately
   htmlDepth := 2
+  extraHead := #[
+    {{<script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.production.min.js"></script>}},
+    {{<script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.production.min.js"></script>}}
+  ]
 
 def main := manualMain (%doc PackageManual) (config := { config with })
